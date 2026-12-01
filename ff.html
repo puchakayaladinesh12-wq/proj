@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#122440; --blue:#1F5FA8; --blue-dark:#174a84;
+    --green:#2E8B57; --green-dark:#237047;
+    --red:#C0392B; --red-dark:#a93226;
+    --grey:#6B778C; --grey-light:#8a94a8;
+    --bg:#EEF2FA; --card:#ffffff; --border:#D5DCE8; --border-soft:#E3E8F1;
+    --input-border:#C5CEDD; --selected:#CFE0F5;
+    --radius:14px; --radius-sm:10px;
+    --shadow:0 10px 30px rgba(18,36,64,.08), 0 2px 8px rgba(18,36,64,.05);
+    --shadow-sm:0 2px 10px rgba(18,36,64,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--navy); min-height:100vh;
+    display:flex; flex-direction:column;
+  }
+  button{font-family:inherit; cursor:pointer}
+  input{font-family:inherit}
+
+  /* ---------- Header ---------- */
+  .topbar{
+    background:linear-gradient(120deg,var(--navy) 0%, #1a3560 55%, var(--blue) 100%);
+    color:#fff; padding:18px 28px;
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    box-shadow:0 4px 20px rgba(18,36,64,.25);
+  }
+  .logo{
+    width:46px; height:46px; border-radius:12px; flex:0 0 auto;
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .logo svg{width:26px; height:26px}
+  .topbar h1{font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+  .topbar p{font-size:13px; color:rgba(255,255,255,.72); margin-top:2px}
+  .topbar .spacer{flex:1}
+  .pill{
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2);
+    padding:8px 14px; border-radius:999px; font-size:13px; font-weight:600;
+  }
+  .dot{width:8px; height:8px; border-radius:50%; background:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+  .dot.demo{background:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.25)}
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1180px; width:100%; margin:0 auto; padding:24px 20px 12px; flex:1}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px}
+  .stat{
+    background:var(--card); border:1px solid var(--border-soft); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow-sm); display:flex; align-items:center; gap:14px;
+  }
+  .stat .icon{
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  }
+  .stat .icon svg{width:22px; height:22px}
+  .stat .num{font-size:24px; font-weight:800; line-height:1}
+  .stat .lbl{font-size:12.5px; color:var(--grey); font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-top:4px}
+
+  .layout{display:grid; grid-template-columns:370px 1fr; gap:20px; align-items:start}
+
+  /* ---------- Cards ---------- */
+  .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow)}
+  .card-head{padding:20px 22px 0}
+  .card-head h2{font-size:17px; font-weight:800; letter-spacing:-.01em}
+  .card-head p{font-size:13px; color:var(--grey); margin-top:4px}
+  .card-body{padding:18px 22px 22px}
+
+  /* ---------- Form ---------- */
+  .editing-banner{
+    display:none; align-items:center; gap:8px;
+    background:#EAF2FD; border:1px solid #B9D2F0; color:var(--blue-dark);
+    font-size:13px; font-weight:600; padding:9px 12px; border-radius:var(--radius-sm); margin-bottom:16px;
+  }
+  .editing-banner.show{display:flex}
+  .editing-banner button{margin-left:auto; background:none; border:none; color:var(--blue); font-weight:700; font-size:12px}
+  .field{margin-bottom:16px}
+  .field label{display:block; font-size:13px; font-weight:600; color:var(--navy); margin-bottom:7px}
+  .field label .hint{color:var(--grey-light); font-weight:500; font-size:12px}
+  .input-wrap{position:relative}
+  .input-wrap .ficon{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--grey-light); pointer-events:none}
+  .field input{
+    width:100%; height:44px; padding:0 12px 0 40px;
+    border:1.5px solid var(--input-border); border-radius:var(--radius-sm);
+    font-size:14.5px; color:var(--navy); background:#FBFCFE; outline:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .field input:focus{border-color:var(--blue); background:#fff; box-shadow:0 0 0 4px rgba(31,95,168,.12)}
+  .field input.invalid{border-color:var(--red); box-shadow:0 0 0 4px rgba(192,57,43,.10)}
+  .field .err{display:none; font-size:12.5px; color:var(--red); font-weight:600; margin-top:6px}
+  .field .err.show{display:block}
+
+  .btn{
+    border:none; border-radius:var(--radius-sm); font-weight:700; font-size:14px;
+    padding:12px 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition:transform .08s, box-shadow .15s, background .15s, opacity .15s; width:100%;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:17px; height:17px}
+  .btn-green{background:linear-gradient(135deg,var(--green),var(--green-dark)); color:#fff; box-shadow:0 6px 16px rgba(46,139,87,.30)}
+  .btn-green:hover{box-shadow:0 8px 20px rgba(46,139,87,.38)}
+  .btn-blue{background:linear-gradient(135deg,var(--blue),var(--blue-dark)); color:#fff; box-shadow:0 6px 16px rgba(31,95,168,.28)}
+  .btn-blue:hover{box-shadow:0 8px 20px rgba(31,95,168,.36)}
+  .btn-red{background:#fff; color:var(--red); border:1.5px solid #E8B4AE}
+  .btn-red:hover{background:#FDF0EF; border-color:var(--red)}
+  .btn-grey{background:#F1F4F9; color:var(--grey); border:1.5px solid var(--border)}
+  .btn-grey:hover{background:#E7ECF3; color:var(--navy)}
+  .btn:disabled{opacity:.55; cursor:not-allowed; transform:none}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px}
+  .btn-row .btn{padding:11px 8px; font-size:13.5px}
+  .form-actions{margin-top:20px}
+  .form-actions .btn-green{margin-bottom:8px}
+
+  /* ---------- List / Table ---------- */
+  .search-row{display:flex; gap:10px; align-items:center; padding:20px 22px 14px}
+  .search-wrap{position:relative; flex:1}
+  .search-wrap .ficon{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--grey-light)}
+  .search-wrap input{
+    width:100%; height:44px; padding:0 38px 0 40px;
+    border:1.5px solid var(--input-border); border-radius:var(--radius-sm);
+    font-size:14.5px; outline:none; background:#FBFCFE; transition:border-color .15s, box-shadow .15s;
+  }
+  .search-wrap input:focus{border-color:var(--blue); background:#fff; box-shadow:0 0 0 4px rgba(31,95,168,.12)}
+  .search-clear{
+    position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    width:28px; height:28px; border-radius:50%; border:none; background:#EDF1F7; color:var(--grey);
+    display:none; align-items:center; justify-content:center; font-size:15px; line-height:1;
+  }
+  .search-clear.show{display:flex}
+  .search-clear:hover{background:#DDE5F0; color:var(--navy)}
+  .count-chip{font-size:13px; font-weight:700; color:var(--grey); white-space:nowrap; background:#F1F4F9; border:1px solid var(--border-soft); padding:10px 14px; border-radius:999px}
+
+  .table-scroll{overflow-x:auto; padding:0 10px 10px}
+  table{width:100%; border-collapse:collapse; min-width:560px}
+  thead th{
+    background:linear-gradient(135deg,var(--blue),var(--blue-dark)); color:#fff;
+    text-align:left; font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+    padding:13px 14px;
+  }
+  thead th:first-child{border-radius:10px 0 0 0}
+  thead th:last-child{border-radius:0 10px 0 0; text-align:right}
+  tbody td{padding:13px 14px; font-size:14.5px; border-bottom:1px solid var(--border-soft); vertical-align:middle}
+  tbody tr{cursor:pointer; transition:background .12s}
+  tbody tr:hover{background:#F4F8FE}
+  tbody tr.selected{background:var(--selected)}
+  tbody tr.selected:hover{background:#C2D8F3}
+  .contact-cell{display:flex; align-items:center; gap:12px; min-width:0}
+  .avatar{
+    width:38px; height:38px; border-radius:50%; flex:0 0 auto; color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px;
+  }
+  .contact-cell .cname{font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mono{font-variant-numeric:tabular-nums; letter-spacing:.01em}
+  .email{color:var(--blue); word-break:break-all}
+  .row-actions{display:flex; gap:6px; justify-content:flex-end}
+  .icon-btn{
+    width:34px; height:34px; border-radius:9px; border:1px solid var(--border);
+    background:#fff; color:var(--grey); display:inline-flex; align-items:center; justify-content:center;
+    transition:all .13s;
+  }
+  .icon-btn svg{width:16px; height:16px}
+  .icon-btn.edit:hover{background:#EAF2FD; color:var(--blue); border-color:#B9D2F0}
+  .icon-btn.del:hover{background:#FDF0EF; color:var(--red); border-color:#E8B4AE}
+
+  .empty{padding:52px 24px; text-align:center; color:var(--grey)}
+  .empty .eicon{
+    width:64px; height:64px; margin:0 auto 14px; border-radius:50%;
+    background:#EEF2FA; display:flex; align-items:center; justify-content:center;
+  }
+  .empty .eicon svg{width:30px; height:30px; color:var(--grey-light)}
+  .empty h3{font-size:16px; color:var(--navy); margin-bottom:6px}
+  .empty p{font-size:13.5px}
+
+  /* ---------- Status bar ---------- */
+  .statusbar{
+    max-width:1180px; width:100%; margin:0 auto; padding:14px 20px 22px;
+    font-size:13px; color:var(--grey); display:flex; gap:8px; align-items:center;
+  }
+  .statusbar .sdot{width:8px; height:8px; border-radius:50%; background:var(--grey-light); flex:0 0 auto}
+  .statusbar.ok .sdot{background:var(--green)} .statusbar.err .sdot{background:var(--red)}
+
+  /* ---------- Toasts ---------- */
+  .toasts{position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:10px; z-index:60; max-width:min(360px, calc(100vw - 40px))}
+  .toast{
+    background:var(--navy); color:#fff; padding:13px 16px; border-radius:12px;
+    font-size:14px; font-weight:600; box-shadow:0 12px 30px rgba(18,36,64,.35);
+    display:flex; gap:10px; align-items:center; animation:slideIn .25s ease;
+  }
+  .toast.success{background:linear-gradient(135deg,var(--green),var(--green-dark))}
+  .toast.error{background:linear-gradient(135deg,var(--red),var(--red-dark))}
+  .toast svg{width:18px; height:18px; flex:0 0 auto}
+  @keyframes slideIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(18,36,64,.5); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .overlay.show{display:flex}
+  .modal{background:#fff; border-radius:16px; max-width:400px; width:100%; padding:26px; box-shadow:0 24px 60px rgba(18,36,64,.35); animation:pop .2s ease}
+  @keyframes pop{from{opacity:0; transform:scale(.96)} to{opacity:1; transform:none}}
+  .modal .micon{width:52px; height:52px; border-radius:50%; background:#FDF0EF; color:var(--red); display:flex; align-items:center; justify-content:center; margin-bottom:14px}
+  .modal .micon svg{width:26px; height:26px}
+  .modal h3{font-size:18px; margin-bottom:8px}
+  .modal p{font-size:14px; color:var(--grey); line-height:1.55}
+  .modal .mrow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 920px){
+    .layout{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr 1fr}
+  }
+  @media (max-width: 600px){
+    .topbar{padding:16px 18px} .topbar h1{font-size:19px}
+    .wrap{padding:16px 14px 8px}
+    .stats{grid-template-columns:1fr; gap:10px}
+    .btn-row{grid-template-columns:1fr 1fr 1fr}
+    .search-row{flex-direction:column; align-items:stretch}
+    .count-chip{text-align:center}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+  </div>
+  <div>
+    <h1>Contact Management System</h1>
+    <p>Add, update, delete &amp; search your contacts — powered by the Java backend API.</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill"><span class="dot" id="modeDot"></span><span id="modeLabel">Connecting…</span></span>
+</header>
+
+<div class="wrap">
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="icon" style="background:#EAF2FD;color:var(--blue)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div><div class="num" id="statTotal">0</div><div class="lbl">Total Contacts</div></div>
+    </div>
+    <div class="stat">
+      <div class="icon" style="background:#E7F5EC;color:var(--green)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <div><div class="num" id="statShowing">0</div><div class="lbl">Showing</div></div>
+    </div>
+    <div class="stat">
+      <div class="icon" style="background:#FFF4E0;color:#B7791F">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </div>
+      <div><div class="num" id="statSelected">—</div><div class="lbl">Selected</div></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ===== Form card ===== -->
+    <section class="card" aria-label="Contact form">
+      <div class="card-head">
+        <h2>Contact Details</h2>
+        <p>Fill the form and click Add. Click a row to edit it.</p>
+      </div>
+      <div class="card-body">
+        <div class="editing-banner" id="editingBanner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <span id="editingText">Editing</span>
+          <button type="button" id="cancelEditBtn">Cancel</button>
+        </div>
+
+        <form id="contactForm" novalidate>
+          <div class="field">
+            <label for="nameF">Name</label>
+            <div class="input-wrap">
+              <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input id="nameF" type="text" placeholder="e.g. Ravi Kumar" autocomplete="off">
+            </div>
+            <div class="err" id="nameErr">Name is required.</div>
+          </div>
+
+          <div class="field">
+            <label for="phoneF">Phone <span class="hint">(exactly 10 digits)</span></label>
+            <div class="input-wrap">
+              <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <input id="phoneF" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" autocomplete="off">
+            </div>
+            <div class="err" id="phoneErr">Phone must be exactly 10 digits.</div>
+          </div>
+
+          <div class="field">
+            <label for="emailF">Email</label>
+            <div class="input-wrap">
+              <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <input id="emailF" type="email" placeholder="name@example.com" autocomplete="off">
+            </div>
+            <div class="err" id="emailErr">Enter a valid email.</div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-green" id="addBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Add Contact
+            </button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-blue" id="updateBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                Update
+              </button>
+              <button type="button" class="btn btn-red" id="deleteBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Delete
+              </button>
+              <button type="button" class="btn btn-grey" id="clearBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Clear
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== List card ===== -->
+    <section class="card" aria-label="Contact list">
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchF" type="text" placeholder="Search by name, phone or email…" autocomplete="off">
+          <button type="button" class="search-clear" id="searchClear" aria-label="Clear search">×</button>
+        </div>
+        <span class="count-chip" id="countChip">0 contacts</span>
+      </div>
+
+      <div class="table-scroll">
+        <table id="contactTable">
+          <thead>
+            <tr><th>Contact</th><th>Phone</th><th>Email</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="emptyState" style="display:none">
+          <div class="eicon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></svg>
+          </div>
+          <h3 id="emptyTitle">No contacts yet</h3>
+          <p id="emptyText">Add your first contact using the form on the left.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer class="statusbar" id="statusbar">
+  <span class="sdot"></span><span id="statusText">Ready.</span>
+</footer>
+
+<!-- Confirm delete modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="micon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>
+    </div>
+    <h3 id="modalTitle">Delete contact?</h3>
+    <p id="modalText">This action cannot be undone.</p>
+    <div class="mrow">
+      <button class="btn btn-grey" id="modalCancel">Cancel</button>
+      <button class="btn btn-red" id="modalConfirm" style="background:var(--red);color:#fff;border-color:var(--red)">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+  "use strict";
+  const API = "/api/contacts";
+  const LS_KEY = "cms_contacts_v1";
+  const SEED = [
+    {name:"Ravi", phone:"9876543210", email:"ravi@gmail.com"},
+    {name:"Sita", phone:"9123456780", email:"sita@gmail.com"}
+  ];
+
+  const $ = id => document.getElementById(id);
+  const nameF=$("nameF"), phoneF=$("phoneF"), emailF=$("emailF"), searchF=$("searchF");
+  const tbody=$("tbody"), emptyState=$("emptyState"), statusbar=$("statusbar"), statusText=$("statusText");
+
+  let contacts = [];          // all contacts (from API or localStorage)
+  let selectedName = null;    // name of the row loaded into the form
+  let mode = "api";           // "api" | "local" (fallback when backend is unreachable)
+
+  /* ---------------- helpers ---------------- */
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const find = n => contacts.find(c => c.name.toLowerCase() === String(n||"").trim().toLowerCase()) || null;
+  const AVATAR_COLORS = ["#1F5FA8","#2E8B57","#7C5CBF","#C0392B","#B7791F","#0E7490","#BE185D","#4D7C0F"];
+  function avatarColor(name){ let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))>>>0; return AVATAR_COLORS[h % AVATAR_COLORS.length]; }
+  function initials(name){ return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase() || "?"; }
+
+  function setStatus(msg, kind){
+    statusText.textContent = msg;
+    statusbar.className = "statusbar" + (kind==="ok" ? " ok" : kind==="err" ? " err" : "");
+  }
+  function toast(msg, kind){
+    const icons = {
+      success:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+      error:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
+      info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
+    };
+    const el = document.createElement("div");
+    el.className = "toast " + (kind||"info");
+    el.innerHTML = (icons[kind]||icons.info) + "<span>" + esc(msg) + "</span>";
+    $("toasts").appendChild(el);
+    setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .3s"; setTimeout(()=>el.remove(),300); }, 3200);
+  }
+
+  /* ---------------- validation (same rules as Java GUI) ---------------- */
+  function showErr(input, errEl, bad){ input.classList.toggle("invalid", bad); errEl.classList.toggle("show", bad); return !bad; }
+  function validate(){
+    const nameOk  = showErr(nameF,  $("nameErr"),  nameF.value.trim() === "");
+    const phoneOk = showErr(phoneF, $("phoneErr"), !/^\d{10}$/.test(phoneF.value.trim()));
+    const emailOk = showErr(emailF, $("emailErr"), !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailF.value.trim()));
+    if(!nameOk)  { setStatus("Name is required.", "err"); nameF.focus(); return false; }
+    if(!phoneOk) { setStatus("Phone must be exactly 10 digits.", "err"); phoneF.focus(); return false; }
+    if(!emailOk) { setStatus("Enter a valid email.", "err"); emailF.focus(); return false; }
+    return true;
+  }
+  [nameF, phoneF, emailF].forEach(f => f.addEventListener("input", () => { f.classList.remove("invalid"); f.nextElementSibling?.classList?.remove("show"); }));
+
+  /* ---------------- data layer: API with local fallback ---------------- */
+  function loadLocal(){
+    try{ const raw = localStorage.getItem(LS_KEY); if(raw){ contacts = JSON.parse(raw); return; } }catch(e){}
+    contacts = SEED.slice(); saveLocal();
+  }
+  function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(contacts)); }catch(e){} }
+  function setMode(m){
+    mode = m;
+    $("modeDot").className = "dot" + (m==="local" ? " demo" : "");
+    $("modeLabel").textContent = m==="local" ? "Demo mode (offline)" : "Live · Java backend";
+  }
+
+  async function loadContacts(){
+    try{
+      const res = await fetch(API, {headers:{"Accept":"application/json"}});
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      contacts = await res.json();
+      setMode("api");
+    }catch(e){
+      loadLocal(); setMode("local");
+    }
+    render();
+  }
+
+  async function apiCall(method, body, query){
+    if(mode === "local") return localCall(method, body, query);
+    const url = API + (query ? "?" + new URLSearchParams(query) : "");
+    const res = await fetch(url, {
+      method,
+      headers:{"Content-Type":"application/json", "Accept":"application/json"},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+    return data;
+  }
+
+  // Local fallback mirrors the exact same rules as the Java backend
+  function localCall(method, body, query){
+    if(method === "POST"){
+      if(find(body.name)) throw new Error("Contact '" + body.name.trim() + "' already exists.");
+      contacts.push({name:body.name.trim(), phone:body.phone.trim(), email:body.email.trim()});
+      saveLocal(); return {ok:true, message:"Contact added."};
+    }
+    if(method === "PUT"){
+      const c = find(body.name); if(!c) throw new Error("Contact not found. Select or type an existing name to update.");
+      c.phone = body.phone.trim(); c.email = body.email.trim();
+      saveLocal(); return {ok:true, message:"Contact updated."};
+    }
+    if(method === "DELETE"){
+      const c = find(query.name); if(!c) throw new Error("Contact not found.");
+      contacts = contacts.filter(x => x !== c); saveLocal();
+      return {ok:true, message:"Contact deleted."};
+    }
+    return {ok:true};
+  }
+
+  /* ---------------- rendering ---------------- */
+  function filtered(){
+    const q = searchF.value.trim().toLowerCase();
+    if(!q) return contacts;
+    return contacts.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q) || c.email.toLowerCase().includes(q));
+  }
+
+  function render(){
+    const rows = filtered();
+    tbody.innerHTML = rows.map(c => {
+      const sel = selectedName && c.name.toLowerCase() === selectedName.toLowerCase();
+      return `<tr data-name="${esc(c.name)}" class="${sel ? "selected" : ""}">
+        <td><div class="contact-cell">
+          <span class="avatar" style="background:${avatarColor(c.name)}">${esc(initials(c.name))}</span>
+          <span class="cname">${esc(c.name)}</span></div></td>
+        <td class="mono">${esc(c.phone)}</td>
+        <td class="email">${esc(c.email)}</td>
+        <td><div class="row-actions">
+          <button type="button" class="icon-btn edit" data-act="edit" data-name="${esc(c.name)}" title="Edit" aria-label="Edit ${esc(c.name)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+          <button type="button" class="icon-btn del" data-act="del" data-name="${esc(c.name)}" title="Delete" aria-label="Delete ${esc(c.name)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        </div></td></tr>`;
+    }).join("");
+
+    const searching = searchF.value.trim() !== "";
+    emptyState.style.display = rows.length ? "none" : "block";
+    $("contactTable").style.display = rows.length ? "" : "none";
+    $("emptyTitle").textContent = searching ? "No matches found" : "No contacts yet";
+    $("emptyText").textContent  = searching ? "Try a different search term." : "Add your first contact using the form on the left.";
+
+    $("statTotal").textContent = contacts.length;
+    $("statShowing").textContent = rows.length;
+    $("statSelected").textContent = selectedName || "—";
+    $("countChip").textContent = rows.length + (rows.length === 1 ? " contact" : " contacts") + (searching ? " found" : "");
+    $("searchClear").classList.toggle("show", searching);
+
+    const banner = $("editingBanner");
+    if(selectedName){ banner.classList.add("show"); $("editingText").textContent = "Editing: " + selectedName; }
+    else banner.classList.remove("show");
+  }
+
+  /* ---------------- form actions ---------------- */
+  function clearForm(){
+    nameF.value = ""; phoneF.value = ""; emailF.value = "";
+    selectedName = null;
+    [nameF,phoneF,emailF].forEach(f => f.classList.remove("invalid"));
+    document.querySelectorAll(".field .err").forEach(e => e.classList.remove("show"));
+    render();
+  }
+
+  function selectContact(name){
+    const c = find(name); if(!c) return;
+    nameF.value = c.name; phoneF.value = c.phone; emailF.value = c.email;
+    selectedName = c.name;
+    render();
+  }
+
+  async function addContact(){
+    if(!validate()) return;
+    const body = {name:nameF.value.trim(), phone:phoneF.value.trim(), email:emailF.value.trim()};
+    try{
+      const res = await apiCall("POST", body);
+      await loadContacts(); clearForm();
+      toast(res.message || "Contact added.", "success"); setStatus(res.message || "Contact added.", "ok");
+    }catch(e){ toast(e.message, "error"); setStatus(e.message, "err"); }
+  }
+
+  async function updateContact(){
+    const c = find(nameF.value);
+    if(!c){ toast("Select or type an existing name to update.", "error"); setStatus("Select or type an existing name to update.", "err"); return; }
+    if(!validate()) return;
+    const body = {name:nameF.value.trim(), phone:phoneF.value.trim(), email:emailF.value.trim()};
+    try{
+      const res = await apiCall("PUT", body);
+      await loadContacts(); selectContact(body.name);
+      toast(res.message || "Contact updated.", "success"); setStatus(res.message || "Contact updated.", "ok");
+    }catch(e){ toast(e.message, "error"); setStatus(e.message, "err"); }
+  }
+
+  /* delete with confirm modal (replaces JOptionPane) */
+  let pendingDelete = null;
+  function askDelete(name){
+    const c = find(name); if(!c){ toast("Select a contact to delete.", "error"); return; }
+    pendingDelete = c.name;
+    $("modalText").textContent = "Are you sure you want to delete " + c.name + "? This action cannot be undone.";
+    $("overlay").classList.add("show");
+  }
+  async function confirmDelete(){
+    if(!pendingDelete) return;
+    try{
+      const res = await apiCall("DELETE", null, {name: pendingDelete});
+      $("overlay").classList.remove("show");
+      await loadContacts(); clearForm();
+      toast(res.message || "Contact deleted.", "success"); setStatus(res.message || "Contact deleted.", "ok");
+    }catch(e){ toast(e.message, "error"); setStatus(e.message, "err"); }
+    pendingDelete = null;
+  }
+
+  /* ---------------- events ---------------- */
+  $("contactForm").addEventListener("submit", e => { e.preventDefault(); addContact(); });
+  $("updateBtn").addEventListener("click", updateContact);
+  $("deleteBtn").addEventListener("click", () => askDelete(nameF.value.trim() || selectedName || ""));
+  $("clearBtn").addEventListener("click", () => { clearForm(); setStatus("Form cleared."); toast("Form cleared.", "info"); });
+  $("cancelEditBtn").addEventListener("click", clearForm);
+  $("modalCancel").addEventListener("click", () => { $("overlay").classList.remove("show"); pendingDelete = null; });
+  $("modalConfirm").addEventListener("click", confirmDelete);
+  $("overlay").addEventListener("click", e => { if(e.target === $("overlay")){ $("overlay").classList.remove("show"); pendingDelete = null; } });
+  document.addEventListener("keydown", e => { if(e.key === "Escape"){ $("overlay").classList.remove("show"); pendingDelete = null; } });
+
+  tbody.addEventListener("click", e => {
+    const btn = e.target.closest("[data-act]");
+    const tr  = e.target.closest("tr[data-name]");
+    if(btn){
+      e.stopPropagation();
+      if(btn.dataset.act === "edit") selectContact(btn.dataset.name);
+      else askDelete(btn.dataset.name);
+      return;
+    }
+    if(tr) selectContact(tr.dataset.name);
+  });
+
+  let searchTimer;
+  searchF.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 120); });
+  $("searchClear").addEventListener("click", () => { searchF.value = ""; render(); searchF.focus(); });
+
+  phoneF.addEventListener("input", () => { phoneF.value = phoneF.value.replace(/\D/g, "").slice(0, 10); });
+
+  /* ---------------- init ---------------- */
+  loadContacts().then(() => setStatus("Ready. " + contacts.length + " contacts loaded."));
+})();
+</script>
+</body>
+</html>
